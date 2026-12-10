@@ -1,17 +1,12 @@
 {
   "name": "team-task-tracker-bot",
-  "version": "2.0.0",
-  "description": "WhatsApp group → Google Sheet task tracker (cloud edition)",
+  "version": "2.1.0",
+  "description": "WhatsApp group → Google Sheet task tracker",
   "main": "index.js",
   "private": true,
   "type": "module",
-  "scripts": {
-    "start": "node index.js",
-    "test": "node test-parser.js"
-  },
-  "engines": {
-    "node": ">=20"
-  },
+  "scripts": { "start": "node index.js" },
+  "engines": { "node": ">=20" },
   "dependencies": {
     "baileys": "7.0.0-rc14",
     "chrono-node": "^2.10.3",
