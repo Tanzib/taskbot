@@ -32,7 +32,7 @@ function parseTask(body, mentionCount, ref = new Date()) {
   return { task: cleanTask(t), deadline: found.date };
 }
 function cleanTask(t) {
-  let s = String(t).replace(/^#task\b/i, '').replace(/@\d{6,}/g, '').replace(/\b(deadline|due)\s*[:\-–]?\s*$/i, '')
+  let s = String(t).replace(/^#task\b/i, '').replace(/(^|\s)#me\b/ig, ' ').replace(/@\d{6,}/g, '').replace(/\b(deadline|due)\s*[:\-–]?\s*$/i, '')
     .replace(/\s+([,.!?])/g, '$1').replace(/\s{2,}/g, ' ').replace(/^[\s,:;\-–&]+|[\s,:;\-–&]+$/g, '').replace(/^(please|pls|plz)\s+/i, '').replace(/[.,]+$/, '').trim();
   if (!s) s = '(no description)';
   return s.charAt(0).toUpperCase() + s.slice(1);

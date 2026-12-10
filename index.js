@@ -386,7 +386,8 @@ async function onMessage(msg) {
   // Only messages that matter reach the sheet: commands, and messages that tag someone
   const mentionIds = mentionsOf(msg.message).map(jidNormalizedUser);
   const isCommand = body.startsWith('!');
-  if (!isCommand && !mentionIds.length) return;
+  const forMe = /(^|\s)#me\b/i.test(body);          // WhatsApp can't tag yourself, so "#me" = assign to the sender
+  if (!isCommand && !mentionIds.length && !forMe) return;
   markProcessed(key.id);
 
   const senderJid = key.fromMe ? (sock.user.lid || sock.user.id) : key.participant;
@@ -407,9 +408,10 @@ async function onMessage(msg) {
   }
 
   // ---- Task assignment
-  const parsed = parseTask(body, mentionIds.length, ts ? new Date(ts) : new Date());
+  const parsed = parseTask(body, mentionIds.length + (forMe ? 1 : 0), ts ? new Date(ts) : new Date());
   if (!parsed) return;
   const assignees = await Promise.all(mentionIds.map(j => person(j)));
+  if (forMe && !assignees.some(a => a.id === sender.id)) assignees.unshift(sender);
   const r = await sheet({ action: 'create', sender, assignees, task: parsed.task, deadline: parsed.deadline, msgId: key.id });
   if (r.reply) { await send(r.reply, r.mentions || [], msg); log('📝 Task logged: ' + parsed.task + ' → ' + (parsed.deadline || 'N/A')); }
 }
