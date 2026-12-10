@@ -409,13 +409,9 @@ async function onMessage(msg) {
   // ---- Task assignment
   const parsed = parseTask(body, mentionIds.length, ts ? new Date(ts) : new Date());
   if (!parsed) return;
-  if (parsed.needsDeadline) {
-    await send('⚠️ I need a deadline to log this task. Please resend with e.g. *by 30 Oct* or *by tomorrow*.', [], msg);
-    return;
-  }
   const assignees = await Promise.all(mentionIds.map(j => person(j)));
   const r = await sheet({ action: 'create', sender, assignees, task: parsed.task, deadline: parsed.deadline, msgId: key.id });
-  if (r.reply) { await send(r.reply, r.mentions || [], msg); log('📝 Task logged: ' + parsed.task + ' → ' + parsed.deadline); }
+  if (r.reply) { await send(r.reply, r.mentions || [], msg); log('📝 Task logged: ' + parsed.task + ' → ' + (parsed.deadline || 'N/A')); }
 }
 
 // ---------- start ----------
