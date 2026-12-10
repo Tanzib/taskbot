@@ -19,7 +19,7 @@ const NO_DEADLINE = /\b(?:no deadline|without (?:a )?deadline|deadline\s*[:\-–
 
 function parseTask(body, mentionCount, ref = new Date()) {
   const raw = String(body || '').trim();
-  const explicit = /^#task\b/i.test(raw);
+  const explicit = /^#task\b/i.test(raw) || /(^|\s)#me\b/i.test(raw);   // #task / #me = always a task (deadline N/A if none given)
   if (!mentionCount) return null;
   if (NO_DEADLINE.test(raw)) return { task: cleanTask(raw.replace(NO_DEADLINE, ' ')), deadline: '' };
   if (!explicit && !DATE_WORDS.test(raw)) return null;
