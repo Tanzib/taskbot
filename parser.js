@@ -1,13 +1,12 @@
 // Turns a WhatsApp message into { task, deadline } — or null if it's just chat.
 //
-// A message that tags someone (or uses #me) becomes a task when it has ANY of:
-//   • a deadline:        "by 15 Dec", "deadline: Friday", "due tomorrow", "within 3 days", EOD, EOW
-//   • "no deadline" / "deadline N/A"                         → deadline N/A
-//   • #task or #me                                            → always a task
-//   • a request:         please / pls / kindly / Banglish request words (diben, koren, pathan…)
-//                        or it starts with an action word ("share…", "send…", "prepare…")
-// It stays chat when it's thanks/praise/a statement ("@Reaz great work today", "@Reaz I will send it")
-// or a plain question ("@Reaz did you send it?").
+// In the task group, a message that tags someone (or uses #me / #task) is a TASK by default:
+//   "@Mahin TS kiosk banner"                    → task, deadline N/A
+//   "@Mahin design the banner by 15 Dec"        → task, due 15 Dec
+//   "@Mahin please send it tomorrow"            → task, due tomorrow
+// It stays CHAT only when it clearly is chat:
+//   thanks / praise / ok / noted / greetings, a statement ("I will send it", "it's done"),
+//   or a plain question ("did you send it?"). Polite questions ("can you share…?") are tasks.
 import * as chrono from 'chrono-node';
 
 const DATE_WORDS = /\b(by|deadline|due|within|before|until|till|eod|eow|in \d+ (day|days|week|weeks))\b/i;
@@ -48,6 +47,17 @@ function isRequest(raw) {
   return ACTIONS.has(first);
 }
 
+// Clearly chat, not a task (checked on the message without tags and "bhai/apu/sir…")
+const CHAT_START = /^(?:thanks?|thank\s+you|thx|tnx|ty|tysm|dhonnobad|dhonyobad|shukriya|great|good|nice|awesome|excellent|perfect|well\s+done|congrats?|congratulations|welcome|ok|okay|okk+|k|noted|sure|yes|yeah|yep|no|nope|hi|hello|hey|good\s+(?:morning|night|evening|afternoon)|salam|assalamu|alhamdulillah|done|received|got\s+it|ji|jee|hmm+|haha+|lol|i|i'm|im|i'll|ill|i've|we|we'll|we're|he|she|they|it|it's|its|this|that|these|those|my|our|your|you're|is|are|was|were|did|do\s+you|have\s+you|has|had|why|how\s+(?:is|are|was))\b/i;
+
+/** True when a tagged message is clearly just chat (praise, thanks, a statement, a plain question). */
+function looksLikeChat(raw) {
+  const c = core(raw);
+  if (!/[a-z\u0980-\u09FF]{2,}/i.test(c)) return true;          // only a tag / emoji / punctuation
+  if (CHAT_START.test(c)) return true;
+  return false;
+}
+
 // Relative dates that clearly mean "when" even without "by" (e.g. "please send it tomorrow")
 const RELATIVE_DATE = /\b(today|tonight|tomorrow|eod|eow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|next week)\b/i;
 
@@ -65,7 +75,8 @@ function parseTask(body, mentionCount, ref = new Date()) {
     const start = raw.replace(/@\d{6,}/g, ' ').trim().replace(/^(?:[\s,:;!.\-]|bhai|vai|bhaiya|vaiya|bro|apu|apa|sir|madam|dear)+/i, '');
     if (!POLITE.test(raw) && !/^(can|could|would|will)\s+you\b/i.test(start)) return null;
   }
-  if (!explicit && !hasDeadlineWord && !request) return null;            // just chat
+  // Everything else that tags someone is a task — unless it clearly is chat
+  if (!explicit && !hasDeadlineWord && !request && looksLikeChat(raw)) return null;
 
   const found = findDate(raw, ref);
   const useDate = found && (hasDeadlineWord || RELATIVE_DATE.test(found.text));
